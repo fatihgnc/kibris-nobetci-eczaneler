@@ -61,8 +61,10 @@ body {
 a { color: var(--accent); text-decoration: none; }
 a:hover { color: var(--text); }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
-/* card title as an accessible button — inherits the h3 styling */
-.titlebtn { text-align: left; overflow-wrap: anywhere; }
+/* card title: a link to the pharmacy's page that still reads as a heading,
+   so it takes the text colour rather than the accent every other link gets */
+.titlebtn { text-align: left; overflow-wrap: anywhere; color: inherit; text-decoration: none; }
+.titlebtn:hover { color: var(--accent); }
 
 /* ---------- app shell (mobile-first: full viewport) ---------- */
 .app {

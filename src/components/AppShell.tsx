@@ -1012,15 +1012,19 @@ export default function AppShell({
       <article key={p.id} className={`card ${sel === p.id ? "sel" : ""}`} onClick={() => select(p.id)}>
         <div className="row1">
           <h3>
-            <button
+            {/* The name is the link to the pharmacy's own page, not a second
+                way to select the card. A crawler reading this list used to see
+                four hundred pharmacy names as buttons and one generic "pharmacy
+                page" link under each; the name itself is the anchor text those
+                pages should be found by. Selecting is what the card behind it
+                is for. */}
+            <Link
               className="titlebtn"
-              onClick={(e) => {
-                e.stopPropagation();
-                select(p.id);
-              }}
+              href={pharmacyHref(p)}
+              onClick={(e) => e.stopPropagation()}
             >
               {p.name}
-            </button>
+            </Link>
           </h3>
           {p.dist !== null && (
             <span className="dist">
@@ -1040,15 +1044,6 @@ export default function AppShell({
         </div>
         {p.address && <p className="addr">{p.address}</p>}
         <p className="hours">{hoursLine(p)}</p>
-        {/* Quiet text rather than a third button: the two below are what
-            someone at 2am actually presses, and this is for the other visit —
-            the one asking when this pharmacy is next on duty. The click is
-            stopped because the card behind it selects a map pin. */}
-        <p className="pglink">
-          <Link href={pharmacyHref(p)} onClick={(e) => e.stopPropagation()}>
-            {t("list.pharmacyPage")}
-          </Link>
-        </p>
         <div className="acts">
           {/* Calling is offered on a planned day too. It was withheld on the
               grounds that ringing about a shift days away puts a real person on
