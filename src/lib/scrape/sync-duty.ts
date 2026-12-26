@@ -29,7 +29,7 @@ export interface SyncResult {
   rowsWritten: number;
   /** Today's duty date — what the app serves by default. */
   dutyDate: string | null;
-  /** How many distinct days landed, today included. */
+  /** How many distinct days landed, today (and a night still running) included. */
   daysCovered: number;
   /** The furthest day written, or null when only today was. */
   horizonEnd: string | null;
@@ -125,6 +125,22 @@ export async function runDutySync(db: SupabaseClient): Promise<SyncResult> {
       byDay.push({ date, entries: day });
     }
 
+    // KTEB turns its page over at midnight, but the app keeps serving the
+    // previous duty day until 08:00. After an outage that night has no rows, so
+    // a sync run before the rollover would leave the site empty until morning.
+    // Like the future days, this is a bonus and never fails the run.
+    const inEffect = dutyDateFor();
+    if (form && inEffect === addDutyDays(today, -1)) {
+      await sleep(REQUEST_DELAY_MS);
+      try {
+        const night = await fetchDay(form, inEffect);
+        if (night) byDay.unshift({ date: inEffect, entries: night });
+      } catch (err) {
+        console.warn(`Duty fetch failed for ${inEffect}:`, err);
+      }
+    }
+    const lastDay = byDay[byDay.length - 1].date;
+
     // Newly opened pharmacies: fetch their detail pages on the spot. A future
     // day can introduce one just as today can, so this runs over the union.
     const all = byDay.flatMap((d) => d.entries);
@@ -187,7 +203,7 @@ export async function runDutySync(db: SupabaseClient): Promise<SyncResult> {
       rowsWritten: rows.length,
       dutyDate: today,
       daysCovered: byDay.length,
-      horizonEnd: byDay.length > 1 ? byDay[byDay.length - 1].date : null,
+      horizonEnd: lastDay > today ? lastDay : null,
     };
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);

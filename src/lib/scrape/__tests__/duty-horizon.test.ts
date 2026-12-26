@@ -7,7 +7,7 @@
 // Tuesday's, to someone planning around them.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const FIXTURE = readFileSync(join(__dirname, "fixtures/duty-list.html"), "utf8");
 const FIXTURE_DATE = "23.08.2026"; // the day every card in the fixture carries
@@ -146,5 +146,51 @@ describe("runDutySync — the coming days", () => {
     expect(result.status).toBe("ok");
     expect(daysIn(db.upserts)).toEqual(["2026-08-23"]);
     expect(posted).toEqual([]);
+  });
+});
+
+describe("runDutySync — the night still running", () => {
+  beforeEach(() => {
+    posted = [];
+    dutyPage = FIXTURE;
+    answer = (d) => pageFor(d);
+    vi.useFakeTimers({ toFake: ["Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("also writes yesterday when run between midnight and the rollover", async () => {
+    vi.setSystemTime(new Date("2026-08-23T01:00:00Z")); // 04:00 in Nicosia
+    const db = fakeDb();
+
+    const result = await runDutySync(db as never);
+
+    expect(daysIn(db.upserts)[0]).toBe("2026-08-22");
+    expect(result.dutyDate).toBe("2026-08-23");
+    expect(result.daysCovered).toBe(16);
+    expect(result.horizonEnd).toBe("2026-09-06");
+  });
+
+  it("does not ask for yesterday once the day has rolled over", async () => {
+    vi.setSystemTime(new Date("2026-08-23T06:00:00Z")); // 09:00 in Nicosia
+    const db = fakeDb();
+
+    await runDutySync(db as never);
+
+    expect(posted).not.toContain("22.08.2026");
+    expect(daysIn(db.upserts)[0]).toBe("2026-08-23");
+  });
+
+  it("still succeeds, with no false horizon, when only yesterday answers", async () => {
+    vi.setSystemTime(new Date("2026-08-23T01:00:00Z"));
+    answer = (d) => (d === "22.08.2026" ? pageFor(d) : "<html><body></body></html>");
+    const db = fakeDb();
+
+    const result = await runDutySync(db as never);
+
+    expect(result.status).toBe("ok");
+    expect(daysIn(db.upserts)).toEqual(["2026-08-22", "2026-08-23"]);
+    expect(result.horizonEnd).toBeNull();
   });
 });

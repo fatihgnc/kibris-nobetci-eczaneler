@@ -64,6 +64,11 @@ The workflow calls the deployed endpoint rather than running the scraper itself,
 so the scheduled path is the same code the app serves and GitHub needs no
 database credentials.
 
+GitHub disables scheduled workflows in a public repository after 60 days without
+activity, so `vercel.json` also runs the same endpoint once a day (04:00 UTC) as
+a safety net. Each run covers the next 14 days. If the workflow has been
+disabled, turn it back on with `gh workflow enable sync-duty.yml`.
+
 **A failed run emails the repository owner**, which is this project's alerting.
 `ALERT_WEBHOOK_URL` remains available for a webhook on top of that.
 

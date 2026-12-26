@@ -9,6 +9,11 @@ name: Sync duty roster
 # the scheduled path is the same code the app serves, and the only secret
 # GitHub needs is CRON_SECRET.
 #
+# GitHub disables scheduled workflows in a public repo after 60 days without
+# activity, silently: on 5 Nov 2026 that stopped the sync and emptied the site.
+# The daily Vercel cron in vercel.json is the safety net. To turn this one back
+# on: `gh workflow enable sync-duty.yml`.
+#
 # A failed run emails the repository owner, which doubles as the alerting this
 # project otherwise has none of.
 
